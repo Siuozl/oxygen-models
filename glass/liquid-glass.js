@@ -28,26 +28,21 @@
 
   /* ---------- CSS ---------- */
   const css = `
-.lg{--lg-a:.55;--lg-frost:16px;--lg-bf:blur(var(--lg-frost)) saturate(1.7);--lg-press:0;--lg-px:50%;--lg-py:50%;
-  background-color:transparent!important;isolation:isolate}
+.lg{--lg-frost:4px;--lg-bf:blur(var(--lg-frost)) saturate(1.6);--lg-press:0;--lg-px:50%;--lg-py:50%;--lg-rim:.45;
+  background-color:transparent!important;isolation:isolate;box-shadow:none!important}
 .lg.lg-p::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
-  background:linear-gradient(180deg,rgba(255,255,255,var(--lg-sheen,.10)),rgba(255,255,255,0) 55%),var(--lg-tint);
-  -webkit-backdrop-filter:var(--lg-bf);backdrop-filter:var(--lg-bf);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,var(--lg-rim,.55)),inset 0 -1px 0 rgba(255,255,255,calc(var(--lg-rim,.55)*.3)),
-    inset 0 0 0 1px rgba(255,255,255,calc(var(--lg-rim,.55)*.28))}
+  background:var(--lg-tint);-webkit-backdrop-filter:var(--lg-bf);backdrop-filter:var(--lg-bf);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,var(--lg-rim)),inset 0 1px 1px rgba(255,255,255,calc(var(--lg-rim)*.8))}
 .lg.lg-p::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
-  background:radial-gradient(circle at var(--lg-px) var(--lg-py),rgba(255,255,255,.42),rgba(255,255,255,0) 62%);
-  opacity:calc(var(--lg-press)*.9);mix-blend-mode:soft-light}
-.lg.lg-d{background:linear-gradient(180deg,rgba(255,255,255,var(--lg-sheen,.10)),rgba(255,255,255,0) 55%),var(--lg-tint)!important;
-  -webkit-backdrop-filter:var(--lg-bf);backdrop-filter:var(--lg-bf)}
-.lg.lg-d,.lg.lg-shadow{box-shadow:inset 0 1px 0 rgba(255,255,255,var(--lg-rim,.55)),inset 0 -1px 0 rgba(255,255,255,calc(var(--lg-rim,.55)*.3)),
-    inset 0 0 0 1px rgba(255,255,255,calc(var(--lg-rim,.55)*.28)),var(--lg-lift,0 8px 26px rgba(0,0,0,.18))}
-.lg.lg-p.lg-shadow{box-shadow:var(--lg-lift,0 8px 26px rgba(0,0,0,.18))}
+  background:radial-gradient(circle at var(--lg-px) var(--lg-py),rgba(255,255,255,.35),rgba(255,255,255,0) 60%);
+  opacity:var(--lg-press)}
+.lg.lg-d{background:var(--lg-tint)!important;-webkit-backdrop-filter:var(--lg-bf);backdrop-filter:var(--lg-bf);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,var(--lg-rim)),inset 0 1px 1px rgba(255,255,255,calc(var(--lg-rim)*.8))!important}
+html[data-lg-scheme=light] .lg{--lg-rim:.7}
+html[data-lg-scheme=light] .lg.lg-p::before{box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),inset 0 0 0 1.5px rgba(0,0,0,.06)}
 .lg.lg-lite{--lg-bf:none}
 .lg-ctl{-webkit-tap-highlight-color:transparent;touch-action:manipulation;will-change:scale,translate}
-html[data-lg-scheme=dark] .lg{--lg-rim:.32;--lg-sheen:.06;--lg-lift:0 10px 30px rgba(0,0,0,.45)}
 @media (prefers-reduced-transparency: reduce){
-  .lg{--lg-bf:none!important;--lg-a:.96}
   .lg.lg-p::before,.lg.lg-d{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }`;
 
@@ -63,6 +58,8 @@ html[data-lg-scheme=dark] .lg{--lg-rim:.32;--lg-sheen:.06;--lg-lift:0 10px 30px 
   function detectScheme() {
     const c = parseRGBA(getComputedStyle(D.body).color);
     D.documentElement.dataset.lgScheme = c && lum(c) > 0.55 ? 'dark' : 'light';
+    const bg = parseRGBA(getComputedStyle(D.body).backgroundColor) || parseRGBA(getComputedStyle(D.documentElement).backgroundColor);
+    pageLum = bg && bg.a > 0.2 ? lum(bg) : (D.documentElement.dataset.lgScheme === 'dark' ? 0.05 : 0.97);
   }
   const pseudoFree = el => ['::before', '::after'].every(p => {
     const c = getComputedStyle(el, p).content; return !c || c === 'none' || c === 'normal';
@@ -145,9 +142,9 @@ html[data-lg-scheme=dark] .lg{--lg-rim:.32;--lg-sheen:.06;--lg-lift:0 10px 30px 
     const thickness = st.kind === 'panel' ? 46 : Math.max(18, Math.min(44, short * 0.9));
     const m = buildMaps(w, h, radius, bezel, thickness, 1.5, -60);
     const id = 'lg-' + Math.random().toString(36).slice(2, 9);   // fresh id every rebuild (Safari caches by id)
-    const blur = st.kind === 'panel' ? 3 : 0.6;
+    const blur = st.kind === 'panel' ? 0.8 : 0.3;
     const sat = st.kind === 'panel' ? 1.6 : 1.5;
-    const specA = D.documentElement.dataset.lgScheme === 'dark' ? 0.32 : 0.45;
+    const specA = D.documentElement.dataset.lgScheme === 'dark' ? 0.4 : 0.6;
     const f = D.createElementNS(NS, 'filter');
     f.setAttribute('id', id); f.setAttribute('x', '0'); f.setAttribute('y', '0');
     f.setAttribute('width', '100%'); f.setAttribute('height', '100%');
@@ -169,16 +166,18 @@ html[data-lg-scheme=dark] .lg{--lg-rim:.32;--lg-sheen:.06;--lg-lift:0 10px 30px 
     if (st.filter) { st.filter.remove(); st.filter = null; st.dispNode = null; }
   }
 
+  let pageLum = 1;
   function tintFor(el, cs, kind) {
     const c = parseRGBA(cs.backgroundColor);
     const dark = D.documentElement.dataset.lgScheme === 'dark';
-    let a = kind === 'panel' ? 0.58 : kind === 'field' ? 0.5 : 0.52;
-    if (RT.matches) a = 0.96;
-    if (!c || c.a < 0.05) {
-      // no colour of its own: neutral glass
-      return dark ? `rgba(255,255,255,${kind === 'panel' ? 0.07 : 0.10})` : `rgba(255,255,255,${kind === 'panel' ? 0.38 : 0.30})`;
-    }
-    return `rgba(${c.r},${c.g},${c.b},${Math.min(c.a, 1) * a + (1 - a) * 0.0})`;
+    if (RT.matches) return c && c.a > 0.05 ? `rgba(${c.r},${c.g},${c.b},.96)` : (dark ? 'rgba(28,28,32,.96)' : 'rgba(250,250,250,.96)');
+    if (!c || c.a < 0.05) return dark ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.10)';
+    // text colour vs. the page behind: if the text only reads because of this fill (e.g. white text
+    // on a dark button over a light page), keep enough of the fill to stay readable.
+    const tc = parseRGBA(cs.color), tl = tc ? lum(tc) : 0;
+    const needsFill = Math.abs(tl - pageLum) < 0.45;
+    const a = needsFill ? 0.72 : (kind === 'panel' ? 0.10 : kind === 'field' ? 0.08 : 0.14);
+    return `rgba(${c.r},${c.g},${c.b},${(Math.min(c.a, 1) * a).toFixed(3)})`;
   }
 
   function classify(el) {
@@ -213,10 +212,8 @@ html[data-lg-scheme=dark] .lg{--lg-rim:.32;--lg-sheen:.06;--lg-lift:0 10px 30px 
     st.mode = mode;
     if (mode === 'p' && cs.position === 'static') { el.style.position = 'relative'; st.setPos = true; }
     el.style.setProperty('--lg-tint', tintFor(el, cs, kind));
-    if (kind === 'panel') el.style.setProperty('--lg-frost', '20px');
-    else el.style.setProperty('--lg-frost', '8px');
+    el.style.setProperty('--lg-frost', kind === 'panel' ? '6px' : '2px');
     el.classList.add('lg', 'lg-' + mode);
-    if (cs.boxShadow === 'none' && kind !== 'field') el.classList.add('lg-shadow');
 
     // scrolling message lists etc.: don't spend a GPU pass on every repeated item
     const sibs = el.parentElement ? el.parentElement.children.length : 0;
@@ -268,7 +265,7 @@ html[data-lg-scheme=dark] .lg{--lg-rim:.32;--lg-sheen:.06;--lg-lift:0 10px 30px 
   function growFor(el) {
     const r = el.getBoundingClientRect(), s = Math.max(r.width, r.height);
     // small controls swell a lot (iOS 26 style), wide ones only a little
-    return s < 56 ? 1.16 : s < 120 ? 1.09 : s < 260 ? 1.05 : 1.025;
+    return s < 56 ? 1.12 : s < 120 ? 1.07 : s < 260 ? 1.04 : 1.02;
   }
   function press(st, e) {
     if (RM.matches) { st.el.style.setProperty('--lg-press', '1'); return; }
@@ -391,7 +388,7 @@ html[data-lg-scheme=dark] .lg{--lg-rim:.32;--lg-sheen:.06;--lg-lift:0 10px 30px 
     mo.observe(D.body, { childList: true, subtree: true });
   }
 
-  W.LiquidGlass = { scan, off, on, version: '1.0.0' };
+  W.LiquidGlass = { scan, off, on, version: '1.1.0' };
   if (OFF) return;
   // theme switch (class/attr on <html>) → re-tint
   new MutationObserver(() => {
