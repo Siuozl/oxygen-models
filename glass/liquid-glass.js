@@ -102,7 +102,7 @@ html[data-lg-scheme=light] .lg.lg-p::before{box-shadow:inset 0 0 0 1px rgba(255,
       let nx = sdf(cx + 1, cy) - sdf(cx - 1, cy), ny = sdf(cx, cy + 1) - sdf(cx, cy - 1);
       const len = Math.hypot(nx, ny) || 1; nx /= len; ny /= len;
       const t = inside / bezel, mag = prof[Math.round(t * (N - 1))] / maxD, i = (y * w + x) * 4;
-      dd[i] = Math.round(128 - nx * mag * 127); dd[i + 1] = Math.round(128 - ny * mag * 127);
+      dd[i] = Math.round(128 + nx * mag * 127); dd[i + 1] = Math.round(128 + ny * mag * 127);
       const facing = Math.abs(nx * lx + ny * ly), rim = Math.pow(1 - t, 3);
       sd[i] = sd[i + 1] = sd[i + 2] = 255; sd[i + 3] = Math.round(Math.min(1, facing * rim * 1.4) * 255);
     };
@@ -138,8 +138,9 @@ html[data-lg-scheme=light] .lg.lg-p::before{box-shadow:inset 0 0 0 1px rgba(255,
     const cs = getComputedStyle(el);
     const radius = parseFloat(cs.borderTopLeftRadius) || 0;
     const short = Math.min(w, h);
-    const bezel = Math.max(6, Math.min(st.kind === 'panel' ? 28 : 20, short * (st.kind === 'panel' ? 0.2 : 0.32)));
-    const thickness = st.kind === 'panel' ? 46 : Math.max(18, Math.min(44, short * 0.9));
+    // controls: the whole pill is the lens (bezel ~ half the short side); panels: a wide soft rim
+    const bezel = st.kind === 'panel' ? Math.max(12, Math.min(44, short * 0.22)) : Math.max(6, short * 0.5);
+    const thickness = st.kind === 'panel' ? Math.min(34, bezel * 0.9) : Math.max(10, Math.min(30, short * 0.55));
     const m = buildMaps(w, h, radius, bezel, thickness, 1.5, -60);
     const id = 'lg-' + Math.random().toString(36).slice(2, 9);   // fresh id every rebuild (Safari caches by id)
     const blur = st.kind === 'panel' ? 0.8 : 0.3;
@@ -150,7 +151,7 @@ html[data-lg-scheme=light] .lg.lg-p::before{box-shadow:inset 0 0 0 1px rgba(255,
     f.setAttribute('width', '100%'); f.setAttribute('height', '100%');
     f.setAttribute('color-interpolation-filters', 'sRGB');
     f.innerHTML =
-      `<feGaussianBlur in="SourceGraphic" stdDeviation="${blur}" result="b"/>` +
+      `<feGaussianBlur in="SourceGraphic" stdDeviation="${blur}" edgeMode="duplicate" result="b"/>` +
       `<feImage href="${m.disp}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/>` +
       `<feDisplacementMap in="b" in2="m" scale="${m.scale}" xChannelSelector="R" yChannelSelector="G" result="r"/>` +
       `<feColorMatrix in="r" type="saturate" values="${sat}" result="t"/>` +
@@ -360,10 +361,11 @@ html[data-lg-scheme=light] .lg.lg-p::before{box-shadow:inset 0 0 0 1px rgba(255,
     });
     live.clear(); backdropCount = refractCount = 0;
     if (mo) mo.disconnect();
+    if (amo) amo.disconnect();
     if (styleEl) styleEl.remove(), styleEl = null;
   }
 
-  let styleEl = null, mo = null, pending = new Set(), moTimer = 0;
+  let styleEl = null, mo = null, amo = null, pending = new Set(), moTimer = 0;
   function on() {
     if (!styleEl) { styleEl = D.createElement('style'); styleEl.id = 'liquid-glass-css'; styleEl.textContent = css; D.head.appendChild(styleEl); }
     detectScheme();
@@ -386,9 +388,20 @@ html[data-lg-scheme=light] .lg.lg-p::before{box-shadow:inset 0 0 0 1px rgba(255,
       moTimer = setTimeout(() => { pending.forEach(n => n.isConnected && scan(n)); pending.clear(); }, 60);
     });
     mo.observe(D.body, { childList: true, subtree: true });
+    amo = new MutationObserver(muts => {
+      for (const m of muts) {
+        const t = m.target;
+        if (t.nodeType !== 1 || t.closest('svg')) continue;
+        if (m.attributeName === 'style' && S.has(t)) continue;   // our own press/tint writes
+        pending.add(t);
+      }
+      clearTimeout(moTimer);
+      moTimer = setTimeout(() => { pending.forEach(n => n.isConnected && scan(n)); pending.clear(); }, 80);
+    });
+    amo.observe(D.body, { attributes: true, subtree: true, attributeFilter: ['class', 'hidden', 'open', 'style', 'aria-hidden'] });
   }
 
-  W.LiquidGlass = { scan, off, on, version: '1.1.0' };
+  W.LiquidGlass = { scan, off, on, version: '1.2.0' };
   if (OFF) return;
   // theme switch (class/attr on <html>) → re-tint
   new MutationObserver(() => {
